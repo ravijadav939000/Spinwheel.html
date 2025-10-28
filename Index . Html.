@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spin Wheel Game</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; background: #f0f0f0; margin: 0; padding: 20px; }
+  canvas { border: 3px solid #333; border-radius: 50%; margin-top: 20px; }
+  #spinButton { margin-top: 20px; padding: 15px 30px; font-size: 18px; cursor: pointer; }
+  #result { font-size: 20px; margin-top: 20px; font-weight: bold; }
+  #resultImage { margin-top: 20px; width: 200px; height: 200px; border-radius: 10px; object-fit: cover; border: 2px solid #333; }
+</style>
+</head>
+<body>
+
+<h1>Spin the Wheel!</h1>
+<canvas id="wheel" width="400" height="400"></canvas>
+<br>
+<button id="spinButton">SPIN</button>
+<p id="result"></p>
+<img id="resultImage" src="">
+
+<script>
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const spinButton = document.getElementById('spinButton');
+const resultText = document.getElementById('result');
+const resultImage = document.getElementById('resultImage');
+
+const sectionsCount = 30;
+const sections = Array.from({length: sectionsCount}, (_, i) => "Prize " + (i+1));
+const images = Array.from({length: sectionsCount}, (_, i) => "https://via.placeholder.com/200?text=Img" + (i+1));
+
+let currentRotation = 0;
+
+function drawWheel(rotation){
+  const radius = 180;
+  const center = canvas.width/2;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for(let i=0;i<sectionsCount;i++){
+    ctx.beginPath();
+    ctx.moveTo(center, center);
+    ctx.fillStyle = i%2===0?'#FFA500':'#00BCD4';
+    ctx.arc(center, center, radius, (i*2*Math.PI/sectionsCount)+rotation, ((i+1)*2*Math.PI/sectionsCount)+rotation);
+    ctx.fill();
+    ctx.closePath();
+    ctx.save();
+    ctx.translate(center, center);
+    ctx.rotate((i+0.5)*2*Math.PI/sectionsCount + rotation);
+    ctx.fillStyle = 'black';
+    ctx.font = '14px Arial';
+    ctx.fillText(sections[i], radius/2, 0);
+    ctx.restore();
+  }
+}
+
+function spin(){
+  const spins = Math.random()*10 + 5;
+  const duration = 4000;
+  const start = performance.now();
+  function animate(now){
+    const elapsed = now - start;
+    const progress = Math.min(elapsed/duration, 1);
+    const rotation = currentRotation + spins*2*Math.PI*progress*(1-progress/2);
+    drawWheel(rotation);
+    if(progress < 1){
+      requestAnimationFrame(animate);
+    } else {
+      currentRotation += spins*2*Math.PI;
+      const sectionIndex = sectionsCount - Math.floor((currentRotation % (2*Math.PI)) / (2*Math.PI/sectionsCount));
+      resultText.innerText = "Result: " + sections[sectionIndex];
+      resultImage.src = images[sectionIndex];
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+drawWheel(0);
+spinButton.addEventListener('click', spin);
+</script>
+
+</body>
+</html>
